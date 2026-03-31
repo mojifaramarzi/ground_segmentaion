@@ -85,6 +85,7 @@ private:
         pcl::PointCloud<PointT>::Ptr&  ground_raw,
         pcl::PointCloud<PointT>::Ptr&  obstacle_csf)
     {
+
         CSF csf;
         csf.params.cloth_resolution = 0.4;
         csf.params.rigidness        = 2;
@@ -350,14 +351,25 @@ private:
         std::vector<PointT>     valid_points;
         std::vector<csf::Point> csf_points;
         if (!convertAndFilter(msg, valid_points, csf_points)) return;
-
-        // ② CSF
         pcl::PointCloud<PointT>::Ptr ground_raw  (new pcl::PointCloud<PointT>);
         pcl::PointCloud<PointT>::Ptr obstacle_csf(new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr ground_final(new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr ground_cloud   (new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr normal_obstacle(new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr cloud_filtered      (new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr passthrough_rejected(new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr cloud_clean     (new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr outlier_rejected(new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr ransac1_obstacle(new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr ground_in_obstacle(new pcl::PointCloud<PointT>);
+        pcl::PointCloud<PointT>::Ptr ransac2_obstacle  (new pcl::PointCloud<PointT>);
+        
+        // ② CSF
+
         runCSF(valid_points, csf_points, ground_raw, obstacle_csf);
         publishClouds(msg, ground_raw, obstacle_csf, "CSF");        // ← نمایش نتیجه CSF
 
-        pcl::PointCloud<PointT>::Ptr ground_final(new pcl::PointCloud<PointT>);
+        
         if (ground_raw->empty())
         {
             RCLCPP_WARN(this->get_logger(), "ground_raw is empty after CSF");
@@ -366,8 +378,7 @@ private:
         }
 
         // ③ فیلتر نرمال
-        pcl::PointCloud<PointT>::Ptr ground_cloud   (new pcl::PointCloud<PointT>);
-        pcl::PointCloud<PointT>::Ptr normal_obstacle(new pcl::PointCloud<PointT>);
+
         applyNormalFilter(ground_raw, ground_cloud, normal_obstacle);
 
         if (ground_cloud->empty())
@@ -382,8 +393,7 @@ private:
         pcl::PointCloud<PointT>::Ptr cloud_ds = voxelDownsample(ground_cloud);
 
         // ⑤ PassThrough
-        pcl::PointCloud<PointT>::Ptr cloud_filtered      (new pcl::PointCloud<PointT>);
-        pcl::PointCloud<PointT>::Ptr passthrough_rejected(new pcl::PointCloud<PointT>);
+
         applyPassThrough(cloud_ds, cloud_filtered, passthrough_rejected);
 
         if (cloud_filtered->empty())
@@ -397,8 +407,7 @@ private:
         }
 
         // ⑥ Radius Outlier Removal
-        pcl::PointCloud<PointT>::Ptr cloud_clean     (new pcl::PointCloud<PointT>);
-        pcl::PointCloud<PointT>::Ptr outlier_rejected(new pcl::PointCloud<PointT>);
+
         applyRadiusOutlierRemoval(cloud_filtered, cloud_clean, outlier_rejected);
 
         if (cloud_clean->empty())
@@ -413,13 +422,12 @@ private:
         }
 
         // ⑦ RANSAC اول
-        pcl::PointCloud<PointT>::Ptr ransac1_obstacle(new pcl::PointCloud<PointT>);
+
         runRANSAC(cloud_clean, ground_final, ransac1_obstacle, "RANSAC1");
         publishClouds(msg, ground_final, ransac1_obstacle, "RANSAC1");  // ← نمایش نتیجه RANSAC1
 
         // ⑧ RANSAC دوم
-        pcl::PointCloud<PointT>::Ptr ground_in_obstacle(new pcl::PointCloud<PointT>);
-        pcl::PointCloud<PointT>::Ptr ransac2_obstacle  (new pcl::PointCloud<PointT>);
+
         if (!ransac1_obstacle->empty())
             runRANSAC(ransac1_obstacle, ground_in_obstacle, ransac2_obstacle, "RANSAC2");
 
