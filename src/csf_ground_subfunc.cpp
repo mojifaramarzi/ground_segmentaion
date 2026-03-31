@@ -30,11 +30,11 @@ public:
             rclcpp::SensorDataQoS(),
             std::bind(&GroundSegmentationNode::cloudCallback, this, std::placeholders::_1));
 
-        // ---- publisher نهایی ----
+        // ---- publisher ----
         ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ground_cloud",   10);
         obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/obstacle_cloud", 10);
 
-        // ---- publisher های مرحله‌ای برای مقایسه در RViz ----
+        // ---- publisher for RViz ----
         csf_ground_pub_       = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/ground",       10);
         csf_obstacle_pub_     = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/obstacle",     10);
         ransac1_ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac1/ground",   10);
@@ -47,7 +47,7 @@ public:
 
 private:
     // ============================================================
-    //  ۱. تبدیل ROS → PCL و حذف نقاط نامعتبر
+    //  ROS → PCL 
     // ============================================================
     bool convertAndFilter(
         const sensor_msgs::msg::PointCloud2::SharedPtr& msg,
@@ -77,7 +77,7 @@ private:
     }
 
     // ============================================================
-    //  ۲. اجرای CSF و جداسازی زمین / موانع اولیه
+    //run CSF 
     // ============================================================
     void runCSF(
         const std::vector<PointT>&     valid_points,
@@ -107,7 +107,7 @@ private:
     }
 
     // ============================================================
-    //  ۳. فیلتر نرمال: جداسازی دیوارها از نقاط زمین CSF
+    // normal filter for CSF
     // ============================================================
     void applyNormalFilter(
         const pcl::PointCloud<PointT>::Ptr& ground_raw,
@@ -140,7 +140,7 @@ private:
     }
 
     // ============================================================
-    //  ۴. Voxel Downsample
+    //   Voxel Downsample
     // ============================================================
     pcl::PointCloud<PointT>::Ptr voxelDownsample(
         const pcl::PointCloud<PointT>::Ptr& input)
@@ -154,7 +154,7 @@ private:
     }
 
     // ============================================================
-    //  ۵. PassThrough روی محور z
+    //   PassThrough (z)
     // ============================================================
     void applyPassThrough(
         const pcl::PointCloud<PointT>::Ptr& input,
@@ -178,7 +178,7 @@ private:
     }
 
     // ============================================================
-    //  ۶. Radius Outlier Removal
+    //  Radius Outlier Removal
     // ============================================================
     void applyRadiusOutlierRemoval(
         const pcl::PointCloud<PointT>::Ptr& input,
@@ -202,8 +202,8 @@ private:
     }
 
     // ============================================================
-    //  ۷. یک مرحله RANSAC صفحه عمودی
-    //     خروجی: inliers → ground_out، outliers → obstacle_out
+    //   RANSAC 
+    //   inliers → ground_out، outliers → obstacle_out
     // ============================================================
     void runRANSAC(
         const pcl::PointCloud<PointT>::Ptr& input,
@@ -270,7 +270,7 @@ private:
     }
 
     // ============================================================
-    //  ۸. ادغام نهایی زمین و موانع
+    //  combination final ground and obstacle
     // ============================================================
     void mergeClouds(
         pcl::PointCloud<PointT>::Ptr&       ground_final,
@@ -292,15 +292,15 @@ private:
     }
 
     // ============================================================
-    //  ۹. Publish — label تعیین می‌کند روی کدام topic منتشر شود
+    //  ۹. Publish — label of topics
     // ============================================================
     void publishClouds(
         const sensor_msgs::msg::PointCloud2::SharedPtr& header_msg,
         const pcl::PointCloud<PointT>::Ptr& ground,
         const pcl::PointCloud<PointT>::Ptr& obstacle,
-        const std::string& label)                         // ← پارامتر واقعی
+        const std::string& label)              
     {
-        // آماده‌سازی ابرنقطه‌ها
+
         ground->width    = ground->points.size();
         ground->height   = 1;
         ground->is_dense = true;
@@ -309,14 +309,14 @@ private:
         obstacle->height   = 1;
         obstacle->is_dense = true;
 
-        // ساخت پیام ROS
+        //  ROS message
         sensor_msgs::msg::PointCloud2 g_msg, o_msg;
         pcl::toROSMsg(*ground,   g_msg);
         pcl::toROSMsg(*obstacle, o_msg);
         g_msg.header = header_msg->header;
         o_msg.header = header_msg->header;
 
-        // انتشار روی topic مناسب بر اساس label
+        
         if (label == "CSF")
         {
             csf_ground_pub_->publish(g_msg);
@@ -343,11 +343,11 @@ private:
     }
 
     // ============================================================
-    //  Callback اصلی — فقط هماهنگ‌کننده مراحل
+    //  Callback 
     // ============================================================
     void cloudCallback(const sensor_msgs::msg::PointCloud2::SharedPtr msg)
     {
-        // ① تبدیل و حذف نقاط نامعتبر
+        
         std::vector<PointT>     valid_points;
         std::vector<csf::Point> csf_points;
         if (!convertAndFilter(msg, valid_points, csf_points)) return;
@@ -364,10 +364,10 @@ private:
         pcl::PointCloud<PointT>::Ptr ground_in_obstacle(new pcl::PointCloud<PointT>);
         pcl::PointCloud<PointT>::Ptr ransac2_obstacle  (new pcl::PointCloud<PointT>);
         
-        // ② CSF
+        // CSF
 
         runCSF(valid_points, csf_points, ground_raw, obstacle_csf);
-        publishClouds(msg, ground_raw, obstacle_csf, "CSF");        // ← نمایش نتیجه CSF
+        publishClouds(msg, ground_raw, obstacle_csf, "CSF");       
 
         
         if (ground_raw->empty())
@@ -377,7 +377,7 @@ private:
             return;
         }
 
-        // ③ فیلتر نرمال
+        //  Normak filter
 
         applyNormalFilter(ground_raw, ground_cloud, normal_obstacle);
 
@@ -389,10 +389,10 @@ private:
             return;
         }
 
-        // ④ Voxel Downsample
+        //  Voxel Downsample
         pcl::PointCloud<PointT>::Ptr cloud_ds = voxelDownsample(ground_cloud);
 
-        // ⑤ PassThrough
+        //  PassThrough
 
         applyPassThrough(cloud_ds, cloud_filtered, passthrough_rejected);
 
@@ -406,7 +406,7 @@ private:
             return;
         }
 
-        // ⑥ Radius Outlier Removal
+        //  Radius Outlier Removal
 
         applyRadiusOutlierRemoval(cloud_filtered, cloud_clean, outlier_rejected);
 
@@ -421,37 +421,37 @@ private:
             return;
         }
 
-        // ⑦ RANSAC اول
+        // First RANSAC 
 
         runRANSAC(cloud_clean, ground_final, ransac1_obstacle, "RANSAC1");
-        publishClouds(msg, ground_final, ransac1_obstacle, "RANSAC1");  // ← نمایش نتیجه RANSAC1
+        publishClouds(msg, ground_final, ransac1_obstacle, "RANSAC1");  
 
-        // ⑧ RANSAC دوم
+        // Second RANSAC 
 
         if (!ransac1_obstacle->empty())
             runRANSAC(ransac1_obstacle, ground_in_obstacle, ransac2_obstacle, "RANSAC2");
 
-        publishClouds(msg, ground_in_obstacle, ransac2_obstacle, "RANSAC2"); // ← نمایش نتیجه RANSAC2
+        publishClouds(msg, ground_in_obstacle, ransac2_obstacle, "RANSAC2"); 
 
-        // ⑨ ادغام نهایی
+       
         mergeClouds(ground_final, ransac2_obstacle,
                     ground_in_obstacle, passthrough_rejected,
                     obstacle_csf, normal_obstacle);
 
-        // ⑩ Publish نهایی
+        //  Publish 
         publishClouds(msg, ground_final, ransac2_obstacle, "final");
     }
 
     // ============================================================
-    //  اعضای کلاس
+    // Member of class
     // ============================================================
     rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr sub_;
 
-    // topic های نهایی
+  
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr ground_pub_;
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr obstacle_pub_;
 
-    // topic های مرحله‌ای (برای مقایسه در RViz)
+   
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr csf_ground_pub_;
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr csf_obstacle_pub_;
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr ransac1_ground_pub_;
