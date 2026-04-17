@@ -210,6 +210,30 @@ ground_segmentation_node/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/build
 .PHONY : ground_segmentation_node/fast
 
+src/ground_segmentationROS.o: src/ground_segmentationROS.cpp.o
+.PHONY : src/ground_segmentationROS.o
+
+# target to build an object file
+src/ground_segmentationROS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o
+.PHONY : src/ground_segmentationROS.cpp.o
+
+src/ground_segmentationROS.i: src/ground_segmentationROS.cpp.i
+.PHONY : src/ground_segmentationROS.i
+
+# target to preprocess a source file
+src/ground_segmentationROS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.i
+.PHONY : src/ground_segmentationROS.cpp.i
+
+src/ground_segmentationROS.s: src/ground_segmentationROS.cpp.s
+.PHONY : src/ground_segmentationROS.s
+
+# target to generate assembly for a file
+src/ground_segmentationROS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.s
+.PHONY : src/ground_segmentationROS.cpp.s
+
 src/ground_segmentation_node.o: src/ground_segmentation_node.cpp.o
 .PHONY : src/ground_segmentation_node.o
 
@@ -234,126 +258,6 @@ src/ground_segmentation_node.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.s
 .PHONY : src/ground_segmentation_node.cpp.s
 
-src/main.o: src/main.cpp.o
-.PHONY : src/main.o
-
-# target to build an object file
-src/main.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o
-.PHONY : src/main.cpp.o
-
-src/main.i: src/main.cpp.i
-.PHONY : src/main.i
-
-# target to preprocess a source file
-src/main.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/main.cpp.i
-.PHONY : src/main.cpp.i
-
-src/main.s: src/main.cpp.s
-.PHONY : src/main.s
-
-# target to generate assembly for a file
-src/main.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/main.cpp.s
-.PHONY : src/main.cpp.s
-
-src/stages/csf.o: src/stages/csf.cpp.o
-.PHONY : src/stages/csf.o
-
-# target to build an object file
-src/stages/csf.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o
-.PHONY : src/stages/csf.cpp.o
-
-src/stages/csf.i: src/stages/csf.cpp.i
-.PHONY : src/stages/csf.i
-
-# target to preprocess a source file
-src/stages/csf.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.i
-.PHONY : src/stages/csf.cpp.i
-
-src/stages/csf.s: src/stages/csf.cpp.s
-.PHONY : src/stages/csf.s
-
-# target to generate assembly for a file
-src/stages/csf.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.s
-.PHONY : src/stages/csf.cpp.s
-
-src/stages/merge.o: src/stages/merge.cpp.o
-.PHONY : src/stages/merge.o
-
-# target to build an object file
-src/stages/merge.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o
-.PHONY : src/stages/merge.cpp.o
-
-src/stages/merge.i: src/stages/merge.cpp.i
-.PHONY : src/stages/merge.i
-
-# target to preprocess a source file
-src/stages/merge.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.i
-.PHONY : src/stages/merge.cpp.i
-
-src/stages/merge.s: src/stages/merge.cpp.s
-.PHONY : src/stages/merge.s
-
-# target to generate assembly for a file
-src/stages/merge.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.s
-.PHONY : src/stages/merge.cpp.s
-
-src/stages/preprocessing.o: src/stages/preprocessing.cpp.o
-.PHONY : src/stages/preprocessing.o
-
-# target to build an object file
-src/stages/preprocessing.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o
-.PHONY : src/stages/preprocessing.cpp.o
-
-src/stages/preprocessing.i: src/stages/preprocessing.cpp.i
-.PHONY : src/stages/preprocessing.i
-
-# target to preprocess a source file
-src/stages/preprocessing.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.i
-.PHONY : src/stages/preprocessing.cpp.i
-
-src/stages/preprocessing.s: src/stages/preprocessing.cpp.s
-.PHONY : src/stages/preprocessing.s
-
-# target to generate assembly for a file
-src/stages/preprocessing.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.s
-.PHONY : src/stages/preprocessing.cpp.s
-
-src/stages/ransac.o: src/stages/ransac.cpp.o
-.PHONY : src/stages/ransac.o
-
-# target to build an object file
-src/stages/ransac.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o
-.PHONY : src/stages/ransac.cpp.o
-
-src/stages/ransac.i: src/stages/ransac.cpp.i
-.PHONY : src/stages/ransac.i
-
-# target to preprocess a source file
-src/stages/ransac.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.i
-.PHONY : src/stages/ransac.cpp.i
-
-src/stages/ransac.s: src/stages/ransac.cpp.s
-.PHONY : src/stages/ransac.s
-
-# target to generate assembly for a file
-src/stages/ransac.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ground_segmentation_node.dir/build.make CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.s
-.PHONY : src/stages/ransac.cpp.s
-
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -370,24 +274,12 @@ help:
 	@echo "... CSF_RANSAC_uninstall"
 	@echo "... uninstall"
 	@echo "... ground_segmentation_node"
+	@echo "... src/ground_segmentationROS.o"
+	@echo "... src/ground_segmentationROS.i"
+	@echo "... src/ground_segmentationROS.s"
 	@echo "... src/ground_segmentation_node.o"
 	@echo "... src/ground_segmentation_node.i"
 	@echo "... src/ground_segmentation_node.s"
-	@echo "... src/main.o"
-	@echo "... src/main.i"
-	@echo "... src/main.s"
-	@echo "... src/stages/csf.o"
-	@echo "... src/stages/csf.i"
-	@echo "... src/stages/csf.s"
-	@echo "... src/stages/merge.o"
-	@echo "... src/stages/merge.i"
-	@echo "... src/stages/merge.s"
-	@echo "... src/stages/preprocessing.o"
-	@echo "... src/stages/preprocessing.i"
-	@echo "... src/stages/preprocessing.s"
-	@echo "... src/stages/ransac.o"
-	@echo "... src/stages/ransac.i"
-	@echo "... src/stages/ransac.s"
 .PHONY : help
 
 

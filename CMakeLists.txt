@@ -19,12 +19,9 @@ include_directories(
 )
 
 add_executable(ground_segmentation_node
-  src/main.cpp
+  src/ground_segmentationROS.cpp
   src/ground_segmentation_node.cpp
-  src/stages/preprocessing.cpp
-  src/stages/csf.cpp
-  src/stages/ransac.cpp
-  src/stages/merge.cpp
+
 )
 ament_export_dependencies(rclcpp sensor_msgs pcl_conversions)
 ament_target_dependencies(ground_segmentation_node

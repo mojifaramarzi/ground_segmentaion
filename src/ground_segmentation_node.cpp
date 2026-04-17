@@ -1,48 +1,25 @@
-#include "ground_segmentation_node.hpp"
+#include "ground_segmentation.hpp"
+#include <iostream>
 
 // ============================================================
 //  Constructor
 // ============================================================
-GroundSegmentationNode::GroundSegmentationNode()
-    : Node("ground_segmentation_node")
+GroundSegmentation::GroundSegmentation()
 {
-    std::string input_topic = "/rslidar_points";
-    this->declare_parameter("input_topic", input_topic);
-    this->get_parameter("input_topic", input_topic);
-
-    sub_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(
-        input_topic,
-        rclcpp::SensorDataQoS(),
-        std::bind(&GroundSegmentationNode::cloudCallback, this, std::placeholders::_1));
-
-    // publisher های نهایی
-    ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ground_cloud",   10);
-    obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/obstacle_cloud", 10);
-
-    // publisher های میانی برای RViz
-    csf_ground_pub_       = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/ground",       10);
-    csf_obstacle_pub_     = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/obstacle",     10);
-    ransac1_ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac1/ground",   10);
-    ransac1_obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac1/obstacle", 10);
-    ransac2_ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac2/ground",   10);
-    ransac2_obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac2/obstacle", 10);
-
-    RCLCPP_INFO(this->get_logger(), "Ground segmentation node started");
+    // مقادیر پیش‌فرض پارامترها در struct تعریف شده‌اند
 }
 
 // ============================================================
-//  ROS → PCL + فیلتر نقاط نامعتبر
+//  تبدیل و فیلتر نقاط نامعتبر
 // ============================================================
-bool GroundSegmentationNode::convertAndFilter(
-    const sensor_msgs::msg::PointCloud2::SharedPtr& msg,
+bool GroundSegmentation::convertAndFilter(
+    const pcl::PointCloud<PointT>::Ptr& input_cloud,
     std::vector<PointT>&     valid_points,
     std::vector<csf::Point>& csf_points)
 {
-    pcl::PointCloud<PointT>::Ptr cloud(new pcl::PointCloud<PointT>);
-    pcl::fromROSMsg(*msg, *cloud);
-    if (cloud->empty()) return false;
+    if (input_cloud->empty()) return false;
 
-    for (const auto& p : cloud->points)
+    for (const auto& p : input_cloud->points)
     {
         if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))
             continue;
@@ -63,18 +40,18 @@ bool GroundSegmentationNode::convertAndFilter(
 // ============================================================
 //  اجرای CSF
 // ============================================================
-void GroundSegmentationNode::runCSF(
+void GroundSegmentation::runCSF(
     const std::vector<PointT>&     valid_points,
     const std::vector<csf::Point>& csf_points,
     pcl::PointCloud<PointT>::Ptr&  ground_raw,
     pcl::PointCloud<PointT>::Ptr&  obstacle_csf)
 {
     CSF csf;
-    csf.params.cloth_resolution = 0.4;
-    csf.params.rigidness        = 2;
-    csf.params.time_step        = 0.65;
-    csf.params.class_threshold  = 0.3;
-    csf.params.interations      = 500;
+    csf.params.cloth_resolution = params.cloth_resolution;
+    csf.params.rigidness        = params.rigidness;
+    csf.params.time_step        = params.time_step;
+    csf.params.class_threshold  = params.class_threshold;
+    csf.params.interations      = params.iterations;
     csf.setPointCloud(const_cast<std::vector<csf::Point>&>(csf_points));
 
     std::vector<int> ground_indices, obstacle_indices;
@@ -92,7 +69,7 @@ void GroundSegmentationNode::runCSF(
 // ============================================================
 //  فیلتر نرمال روی خروجی CSF
 // ============================================================
-void GroundSegmentationNode::applyNormalFilter(
+void GroundSegmentation::applyNormalFilter(
     const pcl::PointCloud<PointT>::Ptr& ground_raw,
     pcl::PointCloud<PointT>::Ptr&       ground_cloud,
     pcl::PointCloud<PointT>::Ptr&       normal_obstacle)
@@ -103,7 +80,7 @@ void GroundSegmentationNode::applyNormalFilter(
 
     ne.setInputCloud(ground_raw);
     ne.setSearchMethod(tree);
-    ne.setKSearch(30);
+    ne.setKSearch(params.normal_k_search);
     ne.compute(*normals);
 
     ground_cloud->reserve(ground_raw->size());
@@ -111,27 +88,27 @@ void GroundSegmentationNode::applyNormalFilter(
     for (size_t i = 0; i < ground_raw->points.size(); i++)
     {
         float nz = std::fabs(normals->points[i].normal_z);
-        if (nz > 0.85f)
+        if (nz > params.normal_z_threshold)
             ground_cloud->points.push_back(ground_raw->points[i]);
         else
             normal_obstacle->points.push_back(ground_raw->points[i]);
     }
 
-    RCLCPP_INFO(this->get_logger(),
-        "[DEBUG] CSF ground: %zu | after normal: %zu | normal_obstacle: %zu",
-        ground_raw->size(), ground_cloud->size(), normal_obstacle->size());
+    std::cout << "[DEBUG] CSF ground: " << ground_raw->size() 
+              << " | after normal: " << ground_cloud->size() 
+              << " | normal_obstacle: " << normal_obstacle->size() << std::endl;
 }
 
 // ============================================================
 //  Voxel Downsample
 // ============================================================
-pcl::PointCloud<PointT>::Ptr GroundSegmentationNode::voxelDownsample(
+pcl::PointCloud<PointT>::Ptr GroundSegmentation::voxelDownsample(
     const pcl::PointCloud<PointT>::Ptr& input)
 {
     pcl::PointCloud<PointT>::Ptr output(new pcl::PointCloud<PointT>);
     pcl::VoxelGrid<PointT> voxel;
     voxel.setInputCloud(input);
-    voxel.setLeafSize(0.05f, 0.05f, 0.02f);
+    voxel.setLeafSize(params.voxel_leaf_x, params.voxel_leaf_y, params.voxel_leaf_z);
     voxel.filter(*output);
     return output;
 }
@@ -139,7 +116,7 @@ pcl::PointCloud<PointT>::Ptr GroundSegmentationNode::voxelDownsample(
 // ============================================================
 //  PassThrough روی محور z
 // ============================================================
-void GroundSegmentationNode::applyPassThrough(
+void GroundSegmentation::applyPassThrough(
     const pcl::PointCloud<PointT>::Ptr& input,
     pcl::PointCloud<PointT>::Ptr&       filtered,
     pcl::PointCloud<PointT>::Ptr&       rejected)
@@ -147,7 +124,7 @@ void GroundSegmentationNode::applyPassThrough(
     pcl::PassThrough<PointT> pass;
     pass.setInputCloud(input);
     pass.setFilterFieldName("z");
-    pass.setFilterLimits(-2.0f, 2.0f);
+    pass.setFilterLimits(params.passthrough_min_z, params.passthrough_max_z);
 
     pass.setNegative(false);
     pass.filter(*filtered);
@@ -155,23 +132,23 @@ void GroundSegmentationNode::applyPassThrough(
     pass.setNegative(true);
     pass.filter(*rejected);
 
-    RCLCPP_INFO(this->get_logger(),
-        "[DEBUG] after voxel: %zu | after passthrough: %zu | passthrough_rejected: %zu",
-        input->size(), filtered->size(), rejected->size());
+    std::cout << "[DEBUG] after voxel: " << input->size() 
+              << " | after passthrough: " << filtered->size() 
+              << " | passthrough_rejected: " << rejected->size() << std::endl;
 }
 
 // ============================================================
 //  Radius Outlier Removal
 // ============================================================
-void GroundSegmentationNode::applyRadiusOutlierRemoval(
+void GroundSegmentation::applyRadiusOutlierRemoval(
     const pcl::PointCloud<PointT>::Ptr& input,
     pcl::PointCloud<PointT>::Ptr&       clean,
     pcl::PointCloud<PointT>::Ptr&       rejected)
 {
     pcl::RadiusOutlierRemoval<PointT> outrem;
     outrem.setInputCloud(input);
-    outrem.setRadiusSearch(0.5);
-    outrem.setMinNeighborsInRadius(2);
+    outrem.setRadiusSearch(params.radius_search);
+    outrem.setMinNeighborsInRadius(params.min_neighbors);
 
     outrem.setNegative(false);
     outrem.filter(*clean);
@@ -179,19 +156,17 @@ void GroundSegmentationNode::applyRadiusOutlierRemoval(
     outrem.setNegative(true);
     outrem.filter(*rejected);
 
-    RCLCPP_INFO(this->get_logger(),
-        "[DEBUG] after outlier removal: %zu | outlier_rejected: %zu",
-        clean->size(), rejected->size());
+    std::cout << "[DEBUG] after outlier removal: " << clean->size() 
+              << " | outlier_rejected: " << rejected->size() << std::endl;
 }
 
 // ============================================================
 //  RANSAC صفحه زمین
 // ============================================================
-void GroundSegmentationNode::runRANSAC(
+void GroundSegmentation::runRANSAC(
     const pcl::PointCloud<PointT>::Ptr& input,
     pcl::PointCloud<PointT>::Ptr&       ground_out,
-    pcl::PointCloud<PointT>::Ptr&       obstacle_out,
-    const std::string&                  label)
+    pcl::PointCloud<PointT>::Ptr&       obstacle_out)
 {
     pcl::SACSegmentation<PointT>  seg;
     pcl::PointIndices::Ptr        inliers(new pcl::PointIndices);
@@ -200,20 +175,19 @@ void GroundSegmentationNode::runRANSAC(
     seg.setOptimizeCoefficients(true);
     seg.setModelType(pcl::SACMODEL_PERPENDICULAR_PLANE);
     seg.setMethodType(pcl::SAC_RANSAC);
-    seg.setMaxIterations(600);
-    seg.setDistanceThreshold(0.03);
+    seg.setMaxIterations(params.ransac_max_iterations);
+    seg.setDistanceThreshold(params.ransac_distance_threshold);
     seg.setAxis(Eigen::Vector3f(0, 0, 1));
-    seg.setEpsAngle(10.0 * M_PI / 180.0);
+    seg.setEpsAngle(params.ransac_eps_angle_deg * M_PI / 180.0);
     seg.setInputCloud(input);
     seg.segment(*inliers, *coef);
 
-    RCLCPP_INFO(this->get_logger(),
-        "[DEBUG] %s inliers: %zu / %zu",
-        label.c_str(), inliers->indices.size(), input->size());
+    std::cout << "[DEBUG] RANSAC inliers: " << inliers->indices.size() 
+              << " / " << input->size() << std::endl;
 
     if (inliers->indices.empty() || coef->values.size() < 4)
     {
-        RCLCPP_WARN(this->get_logger(), "%s failed — all input → obstacle", label.c_str());
+        std::cout << "[WARN] RANSAC failed — all input → obstacle" << std::endl;
         *obstacle_out = *input;
         return;
     }
@@ -226,13 +200,12 @@ void GroundSegmentationNode::runRANSAC(
 
     if (norm < 1e-6f)
     {
-        RCLCPP_WARN(this->get_logger(), "%s plane normal is zero", label.c_str());
+        std::cout << "[WARN] RANSAC plane normal is zero" << std::endl;
         *obstacle_out = *input;
         return;
     }
 
-    RCLCPP_INFO(this->get_logger(),
-        "%s plane: [%.3f %.3f %.3f %.3f]", label.c_str(), a, b, c, d);
+    std::cout << "[INFO] RANSAC plane: [" << a << " " << b << " " << c << " " << d << "]" << std::endl;
 
     ground_out->reserve(input->size());
     obstacle_out->reserve(input->size());
@@ -240,21 +213,20 @@ void GroundSegmentationNode::runRANSAC(
     for (const auto& p : input->points)
     {
         float dist = std::fabs(a*p.x + b*p.y + c*p.z + d) / norm;
-        if (dist < 0.04f)
+        if (dist < params.ransac_inlier_threshold)
             ground_out->points.push_back(p);
         else
             obstacle_out->points.push_back(p);
     }
 
-    RCLCPP_INFO(this->get_logger(),
-        "[DEBUG] %s → ground: %zu | obstacle: %zu",
-        label.c_str(), ground_out->size(), obstacle_out->size());
+    std::cout << "[DEBUG] RANSAC → ground: " << ground_out->size() 
+              << " | obstacle: " << obstacle_out->size() << std::endl;
 }
 
 // ============================================================
 //  ادغام نتایج نهایی
 // ============================================================
-void GroundSegmentationNode::mergeClouds(
+void GroundSegmentation::mergeClouds(
     pcl::PointCloud<PointT>::Ptr&       ground_final,
     pcl::PointCloud<PointT>::Ptr&       obstacle_final,
     const pcl::PointCloud<PointT>::Ptr& ground_in_obstacle,
@@ -268,90 +240,46 @@ void GroundSegmentationNode::mergeClouds(
     *obstacle_final += *obstacle_csf;
     *obstacle_final += *normal_obstacle;
 
-    RCLCPP_INFO(this->get_logger(),
-        "[DEBUG] final ground: %zu | final obstacle: %zu",
-        ground_final->size(), obstacle_final->size());
+    std::cout << "[DEBUG] final ground: " << ground_final->size() 
+              << " | final obstacle: " << obstacle_final->size() << std::endl;
 }
 
 // ============================================================
-//  انتشار ابرنقاط با label مشخص
+//  پردازش کامل (تابع اصلی)
 // ============================================================
-void GroundSegmentationNode::publishClouds(
-    const sensor_msgs::msg::PointCloud2::SharedPtr& header_msg,
-    const pcl::PointCloud<PointT>::Ptr& ground,
-    const pcl::PointCloud<PointT>::Ptr& obstacle,
-    const std::string& label)
-{
-    ground->width    = ground->points.size();
-    ground->height   = 1;
-    ground->is_dense = true;
-
-    obstacle->width    = obstacle->points.size();
-    obstacle->height   = 1;
-    obstacle->is_dense = true;
-
-    sensor_msgs::msg::PointCloud2 g_msg, o_msg;
-    pcl::toROSMsg(*ground,   g_msg);
-    pcl::toROSMsg(*obstacle, o_msg);
-    g_msg.header = header_msg->header;
-    o_msg.header = header_msg->header;
-
-    if (label == "CSF")
-    {
-        csf_ground_pub_->publish(g_msg);
-        csf_obstacle_pub_->publish(o_msg);
-    }
-    else if (label == "RANSAC1")
-    {
-        ransac1_ground_pub_->publish(g_msg);
-        ransac1_obstacle_pub_->publish(o_msg);
-    }
-    else if (label == "RANSAC2")
-    {
-        ransac2_ground_pub_->publish(g_msg);
-        ransac2_obstacle_pub_->publish(o_msg);
-    }
-    else  // "final"
-    {
-        ground_pub_->publish(g_msg);
-        obstacle_pub_->publish(o_msg);
-    }
-
-    RCLCPP_INFO(this->get_logger(), "[%s] Ground: %zu | Obstacle: %zu",
-        label.c_str(), ground->size(), obstacle->size());
-}
-
-// ============================================================
-//  Callback اصلی
-// ============================================================
-void GroundSegmentationNode::cloudCallback(
-    const sensor_msgs::msg::PointCloud2::SharedPtr msg)
+void GroundSegmentation::process(
+    const pcl::PointCloud<PointT>::Ptr& input_cloud,
+    SegmentationOutput& csf_output,
+    SegmentationOutput& ransac1_output,
+    SegmentationOutput& ransac2_output,
+    SegmentationOutput& final_output)
 {
     std::vector<PointT>     valid_points;
     std::vector<csf::Point> csf_points;
-    if (!convertAndFilter(msg, valid_points, csf_points)) return;
+
+    if (!convertAndFilter(input_cloud, valid_points, csf_points)) {
+        std::cout << "[WARN] No valid points after filtering" << std::endl;
+        return;
+    }
 
     pcl::PointCloud<PointT>::Ptr ground_raw          (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr obstacle_csf        (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr ground_final        (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr obstacle_final      (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr ground_cloud        (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr normal_obstacle     (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr cloud_filtered      (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr passthrough_rejected(new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr cloud_clean         (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr outlier_rejected    (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr ransac1_obstacle    (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr ground_in_obstacle  (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr ransac2_obstacle    (new pcl::PointCloud<PointT>);
 
     // مرحله ۱: CSF
     runCSF(valid_points, csf_points, ground_raw, obstacle_csf);
-    publishClouds(msg, ground_raw, obstacle_csf, "CSF");
+    *csf_output.ground   = *ground_raw;
+    *csf_output.obstacle = *obstacle_csf;
 
     if (ground_raw->empty()) {
-        RCLCPP_WARN(this->get_logger(), "ground_raw is empty after CSF");
-        publishClouds(msg, ground_final, obstacle_csf, "final");
+        std::cout << "[WARN] ground_raw is empty after CSF" << std::endl;
+        *final_output.obstacle = *obstacle_csf;
         return;
     }
 
@@ -359,9 +287,9 @@ void GroundSegmentationNode::cloudCallback(
     applyNormalFilter(ground_raw, ground_cloud, normal_obstacle);
 
     if (ground_cloud->empty()) {
-        RCLCPP_WARN(this->get_logger(), "ground_cloud is empty after normal filter");
+        std::cout << "[WARN] ground_cloud is empty after normal filter" << std::endl;
         *obstacle_csf += *normal_obstacle;
-        publishClouds(msg, ground_final, obstacle_csf, "final");
+        *final_output.obstacle = *obstacle_csf;
         return;
     }
 
@@ -370,11 +298,11 @@ void GroundSegmentationNode::cloudCallback(
     applyPassThrough(cloud_ds, cloud_filtered, passthrough_rejected);
 
     if (cloud_filtered->empty()) {
-        RCLCPP_WARN(this->get_logger(), "cloud_filtered is empty — publishing CSF result");
-        ground_final = ground_cloud;
+        std::cout << "[WARN] cloud_filtered is empty" << std::endl;
+        *final_output.ground = *ground_cloud;
         *obstacle_csf += *normal_obstacle;
         *obstacle_csf += *passthrough_rejected;
-        publishClouds(msg, ground_final, obstacle_csf, "final");
+        *final_output.obstacle = *obstacle_csf;
         return;
     }
 
@@ -382,27 +310,27 @@ void GroundSegmentationNode::cloudCallback(
     applyRadiusOutlierRemoval(cloud_filtered, cloud_clean, outlier_rejected);
 
     if (cloud_clean->empty()) {
-        RCLCPP_WARN(this->get_logger(), "cloud_clean is empty — publishing CSF result");
-        ground_final = ground_cloud;
+        std::cout << "[WARN] cloud_clean is empty" << std::endl;
+        *final_output.ground = *ground_cloud;
         *obstacle_csf += *normal_obstacle;
         *obstacle_csf += *passthrough_rejected;
         *obstacle_csf += *outlier_rejected;
-        publishClouds(msg, ground_final, obstacle_csf, "final");
+        *final_output.obstacle = *obstacle_csf;
         return;
     }
 
     // مرحله ۵: RANSAC اول
-    runRANSAC(cloud_clean, ground_final, ransac1_obstacle, "RANSAC1");
-    publishClouds(msg, ground_final, ransac1_obstacle, "RANSAC1");
+    runRANSAC(cloud_clean, final_output.ground, ransac1_output.obstacle);
+    *ransac1_output.ground = *final_output.ground;
 
     // مرحله ۶: RANSAC دوم
-    if (!ransac1_obstacle->empty())
-        runRANSAC(ransac1_obstacle, ground_in_obstacle, ransac2_obstacle, "RANSAC2");
-    publishClouds(msg, ground_in_obstacle, ransac2_obstacle, "RANSAC2");
+    if (!ransac1_output.obstacle->empty()) {
+        runRANSAC(ransac1_output.obstacle, ground_in_obstacle, ransac2_output.obstacle);
+        *ransac2_output.ground = *ground_in_obstacle;
+    }
 
-    // مرحله ۷: ادغام و انتشار نهایی
-    mergeClouds(ground_final, obstacle_final,
+    // مرحله ۷: ادغام نهایی
+    mergeClouds(final_output.ground, final_output.obstacle,
                 ground_in_obstacle, passthrough_rejected,
                 obstacle_csf, normal_obstacle);
-    publishClouds(msg, ground_final, obstacle_final, "final");
 }

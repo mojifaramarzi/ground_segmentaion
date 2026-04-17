@@ -69,19 +69,19 @@ include CMakeFiles/ground_segmentation_node.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/ground_segmentation_node.dir/flags.make
 
-CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o: CMakeFiles/ground_segmentation_node.dir/flags.make
-CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o: ../../src/main.cpp
-CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o: CMakeFiles/ground_segmentation_node.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o -MF CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o.d -o CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o -c /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/main.cpp
+CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o: CMakeFiles/ground_segmentation_node.dir/flags.make
+CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o: ../../src/ground_segmentationROS.cpp
+CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o: CMakeFiles/ground_segmentation_node.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o -MF CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o.d -o CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o -c /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/ground_segmentationROS.cpp
 
-CMakeFiles/ground_segmentation_node.dir/src/main.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ground_segmentation_node.dir/src/main.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/main.cpp > CMakeFiles/ground_segmentation_node.dir/src/main.cpp.i
+CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/ground_segmentationROS.cpp > CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.i
 
-CMakeFiles/ground_segmentation_node.dir/src/main.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ground_segmentation_node.dir/src/main.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/main.cpp -o CMakeFiles/ground_segmentation_node.dir/src/main.cpp.s
+CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/ground_segmentationROS.cpp -o CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.s
 
 CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.o: CMakeFiles/ground_segmentation_node.dir/flags.make
 CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.o: ../../src/ground_segmentation_node.cpp
@@ -97,80 +97,16 @@ CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.s: cmak
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/ground_segmentation_node.cpp -o CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.s
 
-CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o: CMakeFiles/ground_segmentation_node.dir/flags.make
-CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o: ../../src/stages/preprocessing.cpp
-CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o: CMakeFiles/ground_segmentation_node.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o -MF CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o.d -o CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o -c /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/preprocessing.cpp
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/preprocessing.cpp > CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.i
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/preprocessing.cpp -o CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.s
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o: CMakeFiles/ground_segmentation_node.dir/flags.make
-CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o: ../../src/stages/csf.cpp
-CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o: CMakeFiles/ground_segmentation_node.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o -MF CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o.d -o CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o -c /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/csf.cpp
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/csf.cpp > CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.i
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/csf.cpp -o CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.s
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o: CMakeFiles/ground_segmentation_node.dir/flags.make
-CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o: ../../src/stages/ransac.cpp
-CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o: CMakeFiles/ground_segmentation_node.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o -MF CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o.d -o CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o -c /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/ransac.cpp
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/ransac.cpp > CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.i
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/ransac.cpp -o CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.s
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o: CMakeFiles/ground_segmentation_node.dir/flags.make
-CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o: ../../src/stages/merge.cpp
-CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o: CMakeFiles/ground_segmentation_node.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o -MF CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o.d -o CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o -c /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/merge.cpp
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/merge.cpp > CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.i
-
-CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mojtaba/ros2_ws/src/CSF_RANSAC/src/stages/merge.cpp -o CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.s
-
 # Object files for target ground_segmentation_node
 ground_segmentation_node_OBJECTS = \
-"CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o" \
-"CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.o" \
-"CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o" \
-"CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o" \
-"CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o" \
-"CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o"
+"CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o" \
+"CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.o"
 
 # External object files for target ground_segmentation_node
 ground_segmentation_node_EXTERNAL_OBJECTS =
 
-ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/src/main.cpp.o
+ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/src/ground_segmentationROS.cpp.o
 ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/src/ground_segmentation_node.cpp.o
-ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/src/stages/preprocessing.cpp.o
-ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/src/stages/csf.cpp.o
-ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/src/stages/ransac.cpp.o
-ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/src/stages/merge.cpp.o
 ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/build.make
 ground_segmentation_node: /opt/ros/humble/lib/libmessage_filters.so
 ground_segmentation_node: /opt/ros/humble/lib/librclcpp.so
@@ -363,7 +299,7 @@ ground_segmentation_node: /usr/lib/x86_64-linux-gnu/libvtkCommonCore-9.1.so.9.1.
 ground_segmentation_node: /usr/lib/x86_64-linux-gnu/libtbb.so.12.5
 ground_segmentation_node: /usr/lib/x86_64-linux-gnu/libvtksys-9.1.so.9.1.0
 ground_segmentation_node: CMakeFiles/ground_segmentation_node.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Linking CXX executable ground_segmentation_node"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/mojtaba/ros2_ws/src/CSF_RANSAC/build/CSF_RANSAC/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Linking CXX executable ground_segmentation_node"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/ground_segmentation_node.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.
