@@ -5,7 +5,7 @@
  * تمام پردازش در کلاس GroundSegmentation انجام می‌شود.
  ******************************************************************************/
 
-#include "ground_segmentation.hpp"
+#include "ground_segmentation_node.hpp"
 
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
@@ -28,9 +28,8 @@ public:
         // ایجاد subscriber
         sub_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(
             input_topic,
-            rclcpp::SensorDataQoS(),
+            rclcpp::QoS(10).reliable(),   // ← RELIABLE تا با rosbag سازگار باشد
             std::bind(&GroundSegmentationROSNode::cloudCallback, this, std::placeholders::_1));
-
         // ایجاد publisher های نهایی
         ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ground_cloud",   10);
         obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/obstacle_cloud", 10);
