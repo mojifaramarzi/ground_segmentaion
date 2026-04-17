@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(oop)
+project(CSF_RANSAC)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -21,13 +21,10 @@ include_directories(
 add_executable(ground_segmentation_node
   src/main.cpp
   src/ground_segmentation_node.cpp
-  src/stages/convert_stage.cpp
-  src/stages/csf_stage.cpp
-  src/stages/normal_stage.cpp
-  src/stages/passthrough_stage.cpp
-  src/stages/outlier_stage.cpp
-  src/stages/ransac_stage.cpp
-  src/stages/merge_stage.cpp
+  src/stages/preprocessing.cpp
+  src/stages/csf.cpp
+  src/stages/ransac.cpp
+  src/stages/merge.cpp
 )
 ament_export_dependencies(rclcpp sensor_msgs pcl_conversions)
 ament_target_dependencies(ground_segmentation_node

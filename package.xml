@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>oop</name>
+  <name>CSF_RANSAC</name>
   <version>0.0.1</version>
   <description>Modular ground segmentation pipeline using CSF + RANSAC</description>
 

@@ -1,0 +1,8 @@
+source;share/CSF_RANSAC/hook/cmake_prefix_path.ps1
+source;share/CSF_RANSAC/hook/cmake_prefix_path.dsv
+source;share/CSF_RANSAC/hook/cmake_prefix_path.sh
+source;share/CSF_RANSAC/local_setup.bash
+source;share/CSF_RANSAC/local_setup.dsv
+source;share/CSF_RANSAC/local_setup.ps1
+source;share/CSF_RANSAC/local_setup.sh
+source;share/CSF_RANSAC/local_setup.zsh
