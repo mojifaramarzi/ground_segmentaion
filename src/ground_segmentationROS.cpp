@@ -1,8 +1,18 @@
 /******************************************************************************
  * Ground Segmentation ROS2 Node
- * 
+ *
  * این فایل تنها لایه ROS2 است و هیچ منطق پردازشی ندارد.
  * تمام پردازش در کلاس GroundSegmentation انجام می‌شود.
+ *
+ * پارامترهای enable/disable (همه bool، default: true):
+ *   enable.csf          ← CSF cloth simulation
+ *   enable.voxel        ← Voxel downsampling
+ *   enable.passthrough  ← PassThrough filter روی محور z
+ *   enable.outlier      ← Radius outlier removal
+ *   enable.ransac1      ← RANSAC مرحله اول
+ *   enable.ransac2      ← RANSAC مرحله دوم
+ *
+ * در صورت disable شدن هر مرحله، ورودی آن مرحله مستقیماً به مرحله بعد bypass می‌شود.
  ******************************************************************************/
 
 #include "ground_segmentation_node.hpp"
@@ -20,36 +30,34 @@ public:
     GroundSegmentationROSNode()
         : Node("ground_segmentation_node")
     {
-        // خواندن پارامترها
+        // ─── topic ورودی ───────────────────────────────────────────────────
         std::string input_topic = "/rslidar_points";
-        this->declare_parameter("input_topic", input_topic);
-        this->get_parameter("input_topic", input_topic);
+        declare_parameter("input_topic", input_topic);
+        get_parameter("input_topic", input_topic);
 
-        // ایجاد subscriber
-        sub_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(
-            input_topic,
-            rclcpp::QoS(10).reliable(),   // ← RELIABLE تا با rosbag سازگار باشد
-            std::bind(&GroundSegmentationROSNode::cloudCallback, this, std::placeholders::_1));
-        // ایجاد publisher های نهایی
-        ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ground_cloud",   10);
-        obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/obstacle_cloud", 10);
+        // ─── پارامترهای enable/disable مراحل ───────────────────────────────
+        declare_parameter("enable.csf",         true);
+        declare_parameter("enable.voxel",        true);
+        declare_parameter("enable.passthrough",  true);
+        declare_parameter("enable.outlier",      true);
+        declare_parameter("enable.ransac1",      true);
+        declare_parameter("enable.ransac2",      true);
 
-        // ایجاد publisher های میانی برای RViz
-        csf_ground_pub_       = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/ground",       10);
-        csf_obstacle_pub_     = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/obstacle",     10);
-        ransac1_ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac1/ground",   10);
-        ransac1_obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac1/obstacle", 10);
-        ransac2_ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac2/ground",   10);
-        ransac2_obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac2/obstacle", 10);
+        get_parameter("enable.csf",         segmentation_.params.enable_csf);
+        get_parameter("enable.voxel",        segmentation_.params.enable_voxel);
+        get_parameter("enable.passthrough",  segmentation_.params.enable_passthrough);
+        get_parameter("enable.outlier",      segmentation_.params.enable_outlier);
+        get_parameter("enable.ransac1",      segmentation_.params.enable_ransac1);
+        get_parameter("enable.ransac2",      segmentation_.params.enable_ransac2);
 
-        // خواندن پارامترهای الگوریتم (اختیاری)
+        // ─── پارامترهای tune الگوریتم ──────────────────────────────────────
         declare_parameter("csf.cloth_resolution", segmentation_.params.cloth_resolution);
-        declare_parameter("csf.rigidness", segmentation_.params.rigidness);
-        declare_parameter("csf.time_step", segmentation_.params.time_step);
-        declare_parameter("csf.class_threshold", segmentation_.params.class_threshold);
-        declare_parameter("csf.iterations", segmentation_.params.iterations);
+        declare_parameter("csf.rigidness",        segmentation_.params.rigidness);
+        declare_parameter("csf.time_step",        segmentation_.params.time_step);
+        declare_parameter("csf.class_threshold",  segmentation_.params.class_threshold);
+        declare_parameter("csf.iterations",       segmentation_.params.iterations);
 
-        declare_parameter("normal.k_search", segmentation_.params.normal_k_search);
+        declare_parameter("normal.k_search",    segmentation_.params.normal_k_search);
         declare_parameter("normal.z_threshold", segmentation_.params.normal_z_threshold);
 
         declare_parameter("voxel.leaf_x", segmentation_.params.voxel_leaf_x);
@@ -62,19 +70,18 @@ public:
         declare_parameter("outlier.radius_search", segmentation_.params.radius_search);
         declare_parameter("outlier.min_neighbors", segmentation_.params.min_neighbors);
 
-        declare_parameter("ransac.max_iterations", segmentation_.params.ransac_max_iterations);
+        declare_parameter("ransac.max_iterations",     segmentation_.params.ransac_max_iterations);
         declare_parameter("ransac.distance_threshold", segmentation_.params.ransac_distance_threshold);
-        declare_parameter("ransac.eps_angle_deg", segmentation_.params.ransac_eps_angle_deg);
-        declare_parameter("ransac.inlier_threshold", segmentation_.params.ransac_inlier_threshold);
+        declare_parameter("ransac.eps_angle_deg",      segmentation_.params.ransac_eps_angle_deg);
+        declare_parameter("ransac.inlier_threshold",   segmentation_.params.ransac_inlier_threshold);
 
-        // اعمال پارامترها
         get_parameter("csf.cloth_resolution", segmentation_.params.cloth_resolution);
-        get_parameter("csf.rigidness", segmentation_.params.rigidness);
-        get_parameter("csf.time_step", segmentation_.params.time_step);
-        get_parameter("csf.class_threshold", segmentation_.params.class_threshold);
-        get_parameter("csf.iterations", segmentation_.params.iterations);
+        get_parameter("csf.rigidness",        segmentation_.params.rigidness);
+        get_parameter("csf.time_step",        segmentation_.params.time_step);
+        get_parameter("csf.class_threshold",  segmentation_.params.class_threshold);
+        get_parameter("csf.iterations",       segmentation_.params.iterations);
 
-        get_parameter("normal.k_search", segmentation_.params.normal_k_search);
+        get_parameter("normal.k_search",    segmentation_.params.normal_k_search);
         get_parameter("normal.z_threshold", segmentation_.params.normal_z_threshold);
 
         get_parameter("voxel.leaf_x", segmentation_.params.voxel_leaf_x);
@@ -87,12 +94,37 @@ public:
         get_parameter("outlier.radius_search", segmentation_.params.radius_search);
         get_parameter("outlier.min_neighbors", segmentation_.params.min_neighbors);
 
-        get_parameter("ransac.max_iterations", segmentation_.params.ransac_max_iterations);
+        get_parameter("ransac.max_iterations",     segmentation_.params.ransac_max_iterations);
         get_parameter("ransac.distance_threshold", segmentation_.params.ransac_distance_threshold);
-        get_parameter("ransac.eps_angle_deg", segmentation_.params.ransac_eps_angle_deg);
-        get_parameter("ransac.inlier_threshold", segmentation_.params.ransac_inlier_threshold);
+        get_parameter("ransac.eps_angle_deg",      segmentation_.params.ransac_eps_angle_deg);
+        get_parameter("ransac.inlier_threshold",   segmentation_.params.ransac_inlier_threshold);
 
-        RCLCPP_INFO(this->get_logger(), "Ground segmentation node started");
+        // ─── Subscriber ────────────────────────────────────────────────────
+        sub_ = this->create_subscription<sensor_msgs::msg::PointCloud2>(
+            input_topic,
+            rclcpp::QoS(10).reliable(),   // ← RELIABLE تا با rosbag سازگار باشد
+            std::bind(&GroundSegmentationROSNode::cloudCallback, this, std::placeholders::_1));
+
+        // ─── Publisher های نهایی ───────────────────────────────────────────
+        ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ground_cloud",   10);
+        obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/obstacle_cloud", 10);
+
+        // ─── Publisher های میانی برای RViz ────────────────────────────────
+        csf_ground_pub_       = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/ground",       10);
+        csf_obstacle_pub_     = this->create_publisher<sensor_msgs::msg::PointCloud2>("/csf/obstacle",     10);
+        ransac1_ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac1/ground",   10);
+        ransac1_obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac1/obstacle", 10);
+        ransac2_ground_pub_   = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac2/ground",   10);
+        ransac2_obstacle_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/ransac2/obstacle", 10);
+
+        // ─── لاگ وضعیت مراحل هنگام راه‌اندازی ────────────────────────────
+        RCLCPP_INFO(get_logger(), "Ground segmentation node started");
+        RCLCPP_INFO(get_logger(), "  [CSF]          %s", segmentation_.params.enable_csf         ? "ENABLED" : "DISABLED (bypass)");
+        RCLCPP_INFO(get_logger(), "  [Voxel]        %s", segmentation_.params.enable_voxel       ? "ENABLED" : "DISABLED (bypass)");
+        RCLCPP_INFO(get_logger(), "  [Passthrough]  %s", segmentation_.params.enable_passthrough ? "ENABLED" : "DISABLED (bypass)");
+        RCLCPP_INFO(get_logger(), "  [Outlier]      %s", segmentation_.params.enable_outlier      ? "ENABLED" : "DISABLED (bypass)");
+        RCLCPP_INFO(get_logger(), "  [RANSAC1]      %s", segmentation_.params.enable_ransac1      ? "ENABLED" : "DISABLED (bypass)");
+        RCLCPP_INFO(get_logger(), "  [RANSAC2]      %s", segmentation_.params.enable_ransac2      ? "ENABLED" : "DISABLED (bypass)");
     }
 
 private:
@@ -103,24 +135,25 @@ private:
         pcl::fromROSMsg(*msg, *input_cloud);
 
         // ایجاد ساختارهای خروجی
+        // منطق bypass داخل segmentation_.process بر اساس params.enable_* کنترل می‌شود
         SegmentationOutput csf_output;
         SegmentationOutput ransac1_output;
         SegmentationOutput ransac2_output;
         SegmentationOutput final_output;
 
         // اجرای پردازش (تمام منطق در کلاس GroundSegmentation است)
-        segmentation_.process(input_cloud, csf_output, ransac1_output, 
-                            ransac2_output, final_output);
+        segmentation_.process(input_cloud, csf_output, ransac1_output,
+                              ransac2_output, final_output);
 
-        // انتشار نتایج
-        publishClouds(msg, csf_output.ground, csf_output.obstacle, 
-                     csf_ground_pub_, csf_obstacle_pub_);
-        publishClouds(msg, ransac1_output.ground, ransac1_output.obstacle, 
-                     ransac1_ground_pub_, ransac1_obstacle_pub_);
-        publishClouds(msg, ransac2_output.ground, ransac2_output.obstacle, 
-                     ransac2_ground_pub_, ransac2_obstacle_pub_);
-        publishClouds(msg, final_output.ground, final_output.obstacle, 
-                     ground_pub_, obstacle_pub_);
+        // انتشار نتایج میانی و نهایی
+        publishClouds(msg, csf_output.ground,    csf_output.obstacle,
+                      csf_ground_pub_,    csf_obstacle_pub_);
+        publishClouds(msg, ransac1_output.ground, ransac1_output.obstacle,
+                      ransac1_ground_pub_, ransac1_obstacle_pub_);
+        publishClouds(msg, ransac2_output.ground, ransac2_output.obstacle,
+                      ransac2_ground_pub_, ransac2_obstacle_pub_);
+        publishClouds(msg, final_output.ground,  final_output.obstacle,
+                      ground_pub_,        obstacle_pub_);
     }
 
     void publishClouds(
