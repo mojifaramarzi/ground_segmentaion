@@ -2,11 +2,12 @@
 #include <iostream>
 
 // ============================================================
-//  Constructor
+//  Constructor — مقادیر پیش‌فرض پارامترها در struct تعریف شده‌اند
+//  مقداردهی اولیه pointer ها در hpp انجام شده است
 // ============================================================
 GroundSegmentation::GroundSegmentation()
 {
-    // مقادیر پیش‌فرض پارامترها در struct تعریف شده‌اند
+    // مقداردهی pointer ها در تعریف member variable ها در hpp انجام شده است
 }
 
 // ============================================================
@@ -94,8 +95,8 @@ void GroundSegmentation::applyNormalFilter(
             normal_obstacle->points.push_back(ground_raw->points[i]);
     }
 
-    std::cout << "[DEBUG] CSF ground: " << ground_raw->size() 
-              << " | after normal: " << ground_cloud->size() 
+    std::cout << "[DEBUG] CSF ground: " << ground_raw->size()
+              << " | after normal: " << ground_cloud->size()
               << " | normal_obstacle: " << normal_obstacle->size() << std::endl;
 }
 
@@ -132,8 +133,8 @@ void GroundSegmentation::applyPassThrough(
     pass.setNegative(true);
     pass.filter(*rejected);
 
-    std::cout << "[DEBUG] after voxel: " << input->size() 
-              << " | after passthrough: " << filtered->size() 
+    std::cout << "[DEBUG] after voxel: " << input->size()
+              << " | after passthrough: " << filtered->size()
               << " | passthrough_rejected: " << rejected->size() << std::endl;
 }
 
@@ -156,7 +157,7 @@ void GroundSegmentation::applyRadiusOutlierRemoval(
     outrem.setNegative(true);
     outrem.filter(*rejected);
 
-    std::cout << "[DEBUG] after outlier removal: " << clean->size() 
+    std::cout << "[DEBUG] after outlier removal: " << clean->size()
               << " | outlier_rejected: " << rejected->size() << std::endl;
 }
 
@@ -182,7 +183,7 @@ void GroundSegmentation::runRANSAC(
     seg.setInputCloud(input);
     seg.segment(*inliers, *coef);
 
-    std::cout << "[DEBUG] RANSAC inliers: " << inliers->indices.size() 
+    std::cout << "[DEBUG] RANSAC inliers: " << inliers->indices.size()
               << " / " << input->size() << std::endl;
 
     if (inliers->indices.empty() || coef->values.size() < 4)
@@ -219,7 +220,7 @@ void GroundSegmentation::runRANSAC(
             obstacle_out->points.push_back(p);
     }
 
-    std::cout << "[DEBUG] RANSAC → ground: " << ground_out->size() 
+    std::cout << "[DEBUG] RANSAC → ground: " << ground_out->size()
               << " | obstacle: " << obstacle_out->size() << std::endl;
 }
 
@@ -240,12 +241,13 @@ void GroundSegmentation::mergeClouds(
     *obstacle_final += *obstacle_csf;
     *obstacle_final += *normal_obstacle;
 
-    std::cout << "[DEBUG] final ground: " << ground_final->size() 
+    std::cout << "[DEBUG] final ground: " << ground_final->size()
               << " | final obstacle: " << obstacle_final->size() << std::endl;
 }
 
 // ============================================================
 //  پردازش کامل (تابع اصلی)
+//  از member variable ها استفاده می‌کند — نه local variable
 // ============================================================
 void GroundSegmentation::process(
     const pcl::PointCloud<PointT>::Ptr& input_cloud,
@@ -254,83 +256,119 @@ void GroundSegmentation::process(
     SegmentationOutput& ransac2_output,
     SegmentationOutput& final_output)
 {
-    std::vector<PointT>     valid_points;
-    std::vector<csf::Point> csf_points;
+    // ── reset تمام member variable ها قبل از پردازش جدید ──────────────────
+    valid_points_.clear();
+    csf_points_.clear();
+    ground_raw_->clear();
+    obstacle_csf_->clear();
+    ground_cloud_->clear();
+    normal_obstacle_->clear();
+    cloud_filtered_->clear();
+    passthrough_rejected_->clear();
+    cloud_clean_->clear();
+    outlier_rejected_->clear();
+    ground_in_obstacle_->clear();
 
-    if (!convertAndFilter(input_cloud, valid_points, csf_points)) {
+    // ── فیلتر اولیه ───────────────────────────────────────────────────────
+    if (!convertAndFilter(input_cloud, valid_points_, csf_points_)) {
         std::cout << "[WARN] No valid points after filtering" << std::endl;
         return;
     }
 
-    pcl::PointCloud<PointT>::Ptr ground_raw          (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr obstacle_csf        (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr ground_cloud        (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr normal_obstacle     (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr cloud_filtered      (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr passthrough_rejected(new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr cloud_clean         (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr outlier_rejected    (new pcl::PointCloud<PointT>);
-    pcl::PointCloud<PointT>::Ptr ground_in_obstacle  (new pcl::PointCloud<PointT>);
+    // ── مرحله ۱: CSF ──────────────────────────────────────────────────────
+    if (params.enable_csf) {
+        runCSF(valid_points_, csf_points_, ground_raw_, obstacle_csf_);
+    } else {
+        // bypass: همه نقاط وارد مرحله بعد می‌شوند
+        for (const auto& p : valid_points_) ground_raw_->points.push_back(p);
+        std::cout << "[INFO] CSF disabled — bypass" << std::endl;
+    }
+    *csf_output.ground   = *ground_raw_;
+    *csf_output.obstacle = *obstacle_csf_;
 
-    // مرحله ۱: CSF
-    runCSF(valid_points, csf_points, ground_raw, obstacle_csf);
-    *csf_output.ground   = *ground_raw;
-    *csf_output.obstacle = *obstacle_csf;
-
-    if (ground_raw->empty()) {
+    if (ground_raw_->empty()) {
         std::cout << "[WARN] ground_raw is empty after CSF" << std::endl;
-        *final_output.obstacle = *obstacle_csf;
+        *final_output.obstacle = *obstacle_csf_;
         return;
     }
 
-    // مرحله ۲: Normal filter
-    applyNormalFilter(ground_raw, ground_cloud, normal_obstacle);
+    // ── مرحله ۲: Normal filter (همیشه اجرا می‌شود — جزء CSF است) ─────────
+    applyNormalFilter(ground_raw_, ground_cloud_, normal_obstacle_);
 
-    if (ground_cloud->empty()) {
+    if (ground_cloud_->empty()) {
         std::cout << "[WARN] ground_cloud is empty after normal filter" << std::endl;
-        *obstacle_csf += *normal_obstacle;
-        *final_output.obstacle = *obstacle_csf;
+        *obstacle_csf_ += *normal_obstacle_;
+        *final_output.obstacle = *obstacle_csf_;
         return;
     }
 
-    // مرحله ۳: Voxel + PassThrough
-    pcl::PointCloud<PointT>::Ptr cloud_ds = voxelDownsample(ground_cloud);
-    applyPassThrough(cloud_ds, cloud_filtered, passthrough_rejected);
+    // ── مرحله ۳: Voxel Downsample ─────────────────────────────────────────
+    pcl::PointCloud<PointT>::Ptr cloud_ds(new pcl::PointCloud<PointT>);
+    if (params.enable_voxel) {
+        cloud_ds = voxelDownsample(ground_cloud_);
+        std::cout << "[INFO] Voxel: " << ground_cloud_->size() << " → " << cloud_ds->size() << std::endl;
+    } else {
+        *cloud_ds = *ground_cloud_;
+        std::cout << "[INFO] Voxel disabled — bypass" << std::endl;
+    }
 
-    if (cloud_filtered->empty()) {
+    // ── مرحله ۴: PassThrough ──────────────────────────────────────────────
+    if (params.enable_passthrough) {
+        applyPassThrough(cloud_ds, cloud_filtered_, passthrough_rejected_);
+    } else {
+        *cloud_filtered_ = *cloud_ds;
+        std::cout << "[INFO] PassThrough disabled — bypass" << std::endl;
+    }
+
+    if (cloud_filtered_->empty()) {
         std::cout << "[WARN] cloud_filtered is empty" << std::endl;
-        *final_output.ground = *ground_cloud;
-        *obstacle_csf += *normal_obstacle;
-        *obstacle_csf += *passthrough_rejected;
-        *final_output.obstacle = *obstacle_csf;
+        *final_output.ground = *ground_cloud_;
+        *obstacle_csf_ += *normal_obstacle_;
+        *obstacle_csf_ += *passthrough_rejected_;
+        *final_output.obstacle = *obstacle_csf_;
         return;
     }
 
-    // مرحله ۴: Radius Outlier Removal
-    applyRadiusOutlierRemoval(cloud_filtered, cloud_clean, outlier_rejected);
+    // ── مرحله ۵: Radius Outlier Removal ───────────────────────────────────
+    if (params.enable_outlier) {
+        applyRadiusOutlierRemoval(cloud_filtered_, cloud_clean_, outlier_rejected_);
+    } else {
+        *cloud_clean_ = *cloud_filtered_;
+        std::cout << "[INFO] Outlier removal disabled — bypass" << std::endl;
+    }
 
-    if (cloud_clean->empty()) {
+    if (cloud_clean_->empty()) {
         std::cout << "[WARN] cloud_clean is empty" << std::endl;
-        *final_output.ground = *ground_cloud;
-        *obstacle_csf += *normal_obstacle;
-        *obstacle_csf += *passthrough_rejected;
-        *obstacle_csf += *outlier_rejected;
-        *final_output.obstacle = *obstacle_csf;
+        *final_output.ground = *ground_cloud_;
+        *obstacle_csf_ += *normal_obstacle_;
+        *obstacle_csf_ += *passthrough_rejected_;
+        *obstacle_csf_ += *outlier_rejected_;
+        *final_output.obstacle = *obstacle_csf_;
         return;
     }
 
-    // مرحله ۵: RANSAC اول
-    runRANSAC(cloud_clean, final_output.ground, ransac1_output.obstacle);
-    *ransac1_output.ground = *final_output.ground;
-
-    // مرحله ۶: RANSAC دوم
-    if (!ransac1_output.obstacle->empty()) {
-        runRANSAC(ransac1_output.obstacle, ground_in_obstacle, ransac2_output.obstacle);
-        *ransac2_output.ground = *ground_in_obstacle;
+    // ── مرحله ۶: RANSAC اول ───────────────────────────────────────────────
+    if (params.enable_ransac1) {
+        runRANSAC(cloud_clean_, final_output.ground, ransac1_output.obstacle);
+        *ransac1_output.ground = *final_output.ground;
+    } else {
+        *final_output.ground      = *cloud_clean_;
+        *ransac1_output.ground    = *cloud_clean_;
+        std::cout << "[INFO] RANSAC1 disabled — bypass" << std::endl;
     }
 
-    // مرحله ۷: ادغام نهایی
+    // ── مرحله ۷: RANSAC دوم ───────────────────────────────────────────────
+    if (params.enable_ransac2 && !ransac1_output.obstacle->empty()) {
+        runRANSAC(ransac1_output.obstacle, ground_in_obstacle_, ransac2_output.obstacle);
+        *ransac2_output.ground = *ground_in_obstacle_;
+    } else {
+        if (!params.enable_ransac2)
+            std::cout << "[INFO] RANSAC2 disabled — bypass" << std::endl;
+        *ransac2_output.obstacle = *ransac1_output.obstacle;
+    }
+
+    // ── مرحله ۸: ادغام نهایی ──────────────────────────────────────────────
     mergeClouds(final_output.ground, final_output.obstacle,
-                ground_in_obstacle, passthrough_rejected,
-                obstacle_csf, normal_obstacle);
+                ground_in_obstacle_, passthrough_rejected_,
+                obstacle_csf_, normal_obstacle_);
 }

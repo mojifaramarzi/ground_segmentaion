@@ -85,6 +85,32 @@ public:
 private:
     GroundSegmentation(const GroundSegmentation&) = delete;
     GroundSegmentation& operator=(const GroundSegmentation&) = delete;
+
+    // ── متغیرهای میانی پردازش (member variables) ──────────────────────────
+    // این متغیرها در هر فراخوانی process() مقداردهی مجدد می‌شوند
+
+    // نقاط معتبر ورودی
+    std::vector<PointT>     valid_points_;
+    std::vector<csf::Point> csf_points_;
+
+    // خروجی CSF
+    pcl::PointCloud<PointT>::Ptr ground_raw_          = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // زمین خام CSF
+    pcl::PointCloud<PointT>::Ptr obstacle_csf_        = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // موانع CSF
+
+    // خروجی Normal filter
+    pcl::PointCloud<PointT>::Ptr ground_cloud_        = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // زمین بعد از فیلتر نرمال
+    pcl::PointCloud<PointT>::Ptr normal_obstacle_     = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // نقاطی که نرمال آن‌ها زمین نیست
+
+    // خروجی Voxel + PassThrough
+    pcl::PointCloud<PointT>::Ptr cloud_filtered_      = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // بعد از passthrough
+    pcl::PointCloud<PointT>::Ptr passthrough_rejected_= pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // رد شده توسط passthrough
+
+    // خروجی Outlier Removal
+    pcl::PointCloud<PointT>::Ptr cloud_clean_         = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // بعد از حذف outlier
+    pcl::PointCloud<PointT>::Ptr outlier_rejected_    = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // outlier های حذف شده
+
+    // خروجی RANSAC دوم
+    pcl::PointCloud<PointT>::Ptr ground_in_obstacle_  = pcl::PointCloud<PointT>::Ptr(new pcl::PointCloud<PointT>); // زمین پیدا شده در موانع RANSAC1
 };
 
 #endif // GROUND_SEGMENTATION_HPP_
