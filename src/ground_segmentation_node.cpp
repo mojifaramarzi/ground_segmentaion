@@ -6,12 +6,10 @@
 // ============================================================
 GroundSegmentation::GroundSegmentation()
 {
-    // مقادیر پیش‌فرض پارامترها در struct تعریف شده‌اند
+    
 }
 
-// ============================================================
-//  تبدیل و فیلتر نقاط نامعتبر
-// ============================================================
+
 bool GroundSegmentation::convertAndFilter(
     const pcl::PointCloud<PointT>::Ptr& input_cloud,
     std::vector<PointT>&     valid_points,
@@ -38,7 +36,7 @@ bool GroundSegmentation::convertAndFilter(
 }
 
 // ============================================================
-//  اجرای CSF
+//  CSF
 // ============================================================
 void GroundSegmentation::runCSF(
     const std::vector<PointT>&     valid_points,
@@ -67,7 +65,7 @@ void GroundSegmentation::runCSF(
 }
 
 // ============================================================
-//  فیلتر نرمال روی خروجی CSF
+//   CSF
 // ============================================================
 void GroundSegmentation::applyNormalFilter(
     const pcl::PointCloud<PointT>::Ptr& ground_raw,
@@ -114,7 +112,7 @@ pcl::PointCloud<PointT>::Ptr GroundSegmentation::voxelDownsample(
 }
 
 // ============================================================
-//  PassThrough روی محور z
+//  PassThrough  z
 // ============================================================
 void GroundSegmentation::applyPassThrough(
     const pcl::PointCloud<PointT>::Ptr& input,
@@ -161,7 +159,7 @@ void GroundSegmentation::applyRadiusOutlierRemoval(
 }
 
 // ============================================================
-//  RANSAC صفحه زمین
+//  RANSAC 
 // ============================================================
 void GroundSegmentation::runRANSAC(
     const pcl::PointCloud<PointT>::Ptr& input,
@@ -223,9 +221,7 @@ void GroundSegmentation::runRANSAC(
               << " | obstacle: " << obstacle_out->size() << std::endl;
 }
 
-// ============================================================
-//  ادغام نتایج نهایی
-// ============================================================
+
 void GroundSegmentation::mergeClouds(
     pcl::PointCloud<PointT>::Ptr&       ground_final,
     pcl::PointCloud<PointT>::Ptr&       obstacle_final,
@@ -243,10 +239,6 @@ void GroundSegmentation::mergeClouds(
     std::cout << "[DEBUG] final ground: " << ground_final->size() 
               << " | final obstacle: " << obstacle_final->size() << std::endl;
 }
-
-// ============================================================
-//  پردازش کامل (تابع اصلی)
-// ============================================================
 void GroundSegmentation::process(
     const pcl::PointCloud<PointT>::Ptr& input_cloud,
     SegmentationOutput& csf_output,
@@ -272,7 +264,7 @@ void GroundSegmentation::process(
     pcl::PointCloud<PointT>::Ptr outlier_rejected    (new pcl::PointCloud<PointT>);
     pcl::PointCloud<PointT>::Ptr ground_in_obstacle  (new pcl::PointCloud<PointT>);
 
-    // مرحله ۱: CSF
+    // CSF
     runCSF(valid_points, csf_points, ground_raw, obstacle_csf);
     *csf_output.ground   = *ground_raw;
     *csf_output.obstacle = *obstacle_csf;
@@ -283,7 +275,7 @@ void GroundSegmentation::process(
         return;
     }
 
-    // مرحله ۲: Normal filter
+    //  Normal filter
     applyNormalFilter(ground_raw, ground_cloud, normal_obstacle);
 
     if (ground_cloud->empty()) {
@@ -293,7 +285,7 @@ void GroundSegmentation::process(
         return;
     }
 
-    // مرحله ۳: Voxel + PassThrough
+    // Voxel + PassThrough
     pcl::PointCloud<PointT>::Ptr cloud_ds = voxelDownsample(ground_cloud);
     applyPassThrough(cloud_ds, cloud_filtered, passthrough_rejected);
 
@@ -306,7 +298,7 @@ void GroundSegmentation::process(
         return;
     }
 
-    // مرحله ۴: Radius Outlier Removal
+    //  Radius Outlier Removal
     applyRadiusOutlierRemoval(cloud_filtered, cloud_clean, outlier_rejected);
 
     if (cloud_clean->empty()) {
@@ -319,17 +311,17 @@ void GroundSegmentation::process(
         return;
     }
 
-    // مرحله ۵: RANSAC اول
+    //  RANSAC 
     runRANSAC(cloud_clean, final_output.ground, ransac1_output.obstacle);
     *ransac1_output.ground = *final_output.ground;
 
-    // مرحله ۶: RANSAC دوم
+    // RANSAC 
     if (!ransac1_output.obstacle->empty()) {
         runRANSAC(ransac1_output.obstacle, ground_in_obstacle, ransac2_output.obstacle);
         *ransac2_output.ground = *ground_in_obstacle;
     }
 
-    // مرحله ۷: ادغام نهایی
+
     mergeClouds(final_output.ground, final_output.obstacle,
                 ground_in_obstacle, passthrough_rejected,
                 obstacle_csf, normal_obstacle);
