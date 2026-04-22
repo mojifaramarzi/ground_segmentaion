@@ -43,13 +43,13 @@ public:
     void process(const pcl::PointCloud<PointT>::Ptr& input_cloud, SegmentationOutput& csf_output, SegmentationOutput& ransac1_output, SegmentationOutput& ransac2_output, SegmentationOutput& final_output);
 
     struct Parameters {
-        // ── Enable / Disable مراحل ─────────────────────────────────────────
+        // ── Enable / Disable  ─────────────────────────────────────────
         bool enable_csf         = true;   // CSF cloth simulation
         bool enable_voxel       = true;   // Voxel downsampling
         bool enable_passthrough = true;   // PassThrough filter (z-axis)
         bool enable_outlier     = true;   // Radius outlier removal
-        bool enable_ransac1     = true;   // RANSAC مرحله اول
-        bool enable_ransac2     = true;   // RANSAC مرحله دوم
+        bool enable_ransac1     = true;   // RANSAC 
+        bool enable_ransac2     = true;   // RANSAC 
 
         // ── CSF ────────────────────────────────────────────────────────────
         double cloth_resolution = 0.4;
