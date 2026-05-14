@@ -1,4 +1,4 @@
-#include "ground_segmentation_node.hpp"
+#include "ground_segmentation.hpp"
 #include <iostream>
 
 // ============================================================
