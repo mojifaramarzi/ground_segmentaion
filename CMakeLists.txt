@@ -19,23 +19,22 @@ include_directories(
 )
 
 add_executable(ground_segmentation_node
-  src/ground_segmentationROS.cpp
-  src/ground_segmentation_node.cpp
-
+  src/ground_segmentation_ros.cpp
+  src/ground_segmentation.cpp
 )
-ament_export_dependencies(rclcpp sensor_msgs pcl_conversions)
+
 ament_target_dependencies(ground_segmentation_node
   rclcpp
   sensor_msgs
   pcl_conversions
 )
+
 target_link_libraries(ground_segmentation_node
   ${PCL_LIBRARIES}
   CSF
 )
-target_link_libraries(ground_segmentation_node
-  ${PCL_LIBRARIES}
-)
+
+ament_export_dependencies(rclcpp sensor_msgs pcl_conversions)
 
 install(TARGETS ground_segmentation_node
   DESTINATION lib/${PROJECT_NAME}
